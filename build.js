@@ -47,6 +47,8 @@ const header = `// ==UserScript==
 // @match        https://twitter.com/*
 // @match        https://www.tiktok.com/*
 // @match        https://www.youtube.com/*
+// @match        https://*/*
+// @match        http://*/*
 // @connect      parse.rcuts.com
 // @connect      api.bilibili.com
 // @connect      *

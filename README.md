@@ -4,6 +4,10 @@
 
 > 第三方工具，与各内容平台无任何隶属或合作关系。请遵守平台规则与内容权利人的授权范围。
 
+### [⬇ 点此一键安装到油猴（Tampermonkey / Violentmonkey）](https://github.com/yloong0116-png/douyin-video-downloader/raw/main/dist/douyin-video-downloader.user.js)
+
+> 已安装 Tampermonkey 或 Violentmonkey 的浏览器，直接点击上方链接即可弹出安装页一键安装；若希望零依赖独立运行，也可按下方方式加载扩展。
+
 ## 核心特性
 
 - **零外部依赖，开箱即用**：原生 Manifest V3 扩展，后台 Service Worker 直接处理跨域请求、Referer 规则与原生浏览器下载。
