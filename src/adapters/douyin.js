@@ -125,6 +125,8 @@
 
     var d = DVD.arbiter.decide(out.candidates);
     out.ids = d.ids; out.chosen = d.chosen; out.conflict = d.conflict;
+    out.platform = 'douyin';
+    out.platformLabel = '抖音';
     if (d.note) out.note = (out.note ? out.note + ';' : '') + d.note;
     return out;
   }
@@ -144,6 +146,9 @@
   }, true);
 
   DVD.adapter = {
+    name: 'douyin',
+    label: '抖音',
+    match: function (loc) { return /(^|\.)douyin\.com$/i.test((loc && loc.hostname) || ''); },
     resolveCurrent: resolveCurrent,
     descOf: function (el) {
       var scope = (el && el.closest && el.closest('[data-e2e="feed-item"]')) || document;
@@ -152,4 +157,5 @@
       return d ? d.textContent.trim() : '';
     }
   };
+  if (DVD.registry) DVD.registry.register(DVD.adapter);
 })(window);

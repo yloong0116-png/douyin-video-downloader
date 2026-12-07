@@ -1,35 +1,16 @@
-# 安装
+# 安装指南
 
-## 1. 装 Userscript 管理器
+## 方式一：独立浏览器扩展（推荐，零依赖）
 
-- Chrome / Edge：[Tampermonkey](https://www.tampermonkey.net/)（推荐）或 [Violentmonkey](https://violentmonkey.github.io/)
-- 从商店安装后，浏览器右上角会出现管理器图标
+支持 Chrome 88+、Edge 88+、Brave、Arc、Vivaldi 等 Chromium 内核浏览器：
 
-## 2. 装脚本
+1. 获取本仓库代码（或运行 `npm run build` 生成最新产物）。
+2. 在浏览器地址栏输入 `chrome://extensions/`（Edge 为 `edge://extensions/`）。
+3. 打开右上角的 **开发者模式**。
+4. 点击 **加载已解压的扩展程序**，选择项目里的 `dist/extension` 文件夹。
+5. 固定扩展图标到工具栏，打开抖音、B站、小红书或任意视频网页即可直接下载。
 
-任选一种：
+## 方式二：Userscript 脚本管理器
 
-**A. 从仓库文件安装（推荐，最新）**
-
-1. 打开 `dist/douyin-video-downloader.user.js`
-2. 点右上角 **Raw**
-3. Tampermonkey 会弹出安装页 → **安装**
-
-**B. 本地文件**
-
-1. 下载 `dist/douyin-video-downloader.user.js`
-2. 打开管理器面板 → 「添加新脚本」→ 粘贴全文 → Ctrl+S
-
-## 3. 首次运行
-
-1. 打开 https://www.douyin.com/ 并登录
-2. 右下角出现 **⬇** 按钮
-3. 点开任意作品 → 点 ⬇ 测试
-
-## 4. 权限确认
-
-首次触发跨域请求时，Tampermonkey 可能提示允许 `@connect`，选择「总是允许」即可。拒绝的话解析接口调不通。
-
-## 5. 卸载
-
-管理器面板 → 找到「Douyin Video Downloader」→ 删除。偏好会随之清除（存在管理器存储里）。
+1. 安装 Tampermonkey 或 Violentmonkey。
+2. 导入 `dist/douyin-video-downloader.user.js`。

@@ -5,13 +5,19 @@
 
   function snapshot(r, descOf) {
     if (!r || !r.chosen) return null;
+    var title = r.title || (descOf ? descOf(r.bestEl) : '');
     return Object.freeze({
       taskId: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      platform: r.platform || 'douyin',
+      platformLabel: r.platformLabel || '抖音',
       awemeId: String(r.chosen.id),
+      itemId: String(r.chosen.id),
       via: r.chosen.via,
       page: r.page || location.pathname,
-      pageUrl: location.href,
-      title: descOf ? descOf(r.bestEl) : '',
+      pageUrl: r.pageUrl || location.href,
+      referer: r.referer || location.origin + '/',
+      title: String(title || '').trim(),
+      resolved: r.resolved || null,
       capturedAt: Date.now()
     });
   }

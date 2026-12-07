@@ -1,4 +1,4 @@
-/* 下载面板：六类勾选 + 默认设置。UI 代码沿用原实现。 */
+/* 下载面板：六类勾选 + 默认设置 + 多平台状态反馈 */
 (function (global) {
   'use strict';
   var DVD = global.DVD = global.DVD || {};
@@ -6,42 +6,30 @@
   var prefs = DVD.storage.load();
   var normalize = DVD.storage.normalize;
   var DEFAULTS = DVD.storage.DEFAULTS;
+
   var OPTS = [
-    { k: 'media', label: '视频 / 图文' },
-    { k: 'music', label: '背景音乐' },
-    { k: 'cover', label: '视频封面' },
-    { k: 'music_cover', label: '音乐封面' },
-    { k: 'avatar', label: '作者头像' },
-    { k: 'text', label: '视频文案' }
+    { k: 'media', label: '视频 / 图文', hint: '原片 · 全部原图' },
+    { k: 'music', label: '背景音乐', hint: '.mp3 / .m4a' },
+    { k: 'cover', label: '视频封面', hint: '作品封面图' },
+    { k: 'music_cover', label: '音乐封面', hint: '音乐封面图' },
+    { k: 'avatar', label: '作者头像', hint: '头像图' },
+    { k: 'text', label: '视频文案', hint: '.txt' }
   ];
-  var LABEL = {};
-  OPTS.forEach(function (o) { LABEL[o.k] = o.label; });
 
   function toast(msg, ms) {
     var t = document.createElement('div');
     t.textContent = msg;
     t.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;' +
       'background:rgba(20,20,20,.92);color:#fff;border-radius:10px;font:14px/1.5 system-ui;z-index:2147483647;' +
-      'box-shadow:0 6px 24px rgba(0,0,0,.45);pointer-events:none';
+      'box-shadow:0 6px 24px rgba(0,0,0,.45);pointer-events:none;max-width:340px;text-align:center';
     document.body.appendChild(t);
     setTimeout(function () { t.remove(); }, ms || 2400);
   }
   function flash(txt) {
     if (!btn) return;
     btn.textContent = txt;
-    setTimeout(function () { btn.textContent = '\u2B07'; }, 1600);
+    setTimeout(function () { btn.textContent = '\u2B07'; }, 1800);
   }
-
-  var OPTS = [
-    { k: 'media', label: '视频 / 图文', hint: '原片 · 全部原图' },
-    { k: 'music', label: '背景音乐', hint: '.mp3' },
-    { k: 'cover', label: '视频封面', hint: '作品封面图' },
-    { k: 'music_cover', label: '音乐封面', hint: '音乐封面图' },
-    { k: 'avatar', label: '作者头像', hint: '头像图' },
-    { k: 'text', label: '视频文案', hint: '.txt' }
-  ];
-  var LABEL = {};
-  OPTS.forEach(function (o) { LABEL[o.k] = o.label; });
 
   function boxes(scope) {
     return scope ? [].slice.call(scope.querySelectorAll('input[type="checkbox"]')) : [];
@@ -120,9 +108,7 @@
         DVD.storage.save(next);
         prefs = next;
         toast('默认选项已保存');
-        console.log('[DVD] prefs saved ' + JSON.stringify(next));
       } catch (e) {
-        console.log('[DouyinSave] prefs save fail ' + e.message);
         toast('保存失败');
       }
       closeSettings();
@@ -146,13 +132,14 @@
   function buildPanel() {
     if (panel) return panel;
     panel = document.createElement('div');
-    panel.style.cssText = 'position:fixed;right:16px;bottom:196px;width:250px;padding:12px 14px;' +
+    panel.style.cssText = 'position:fixed;right:16px;bottom:196px;width:256px;padding:12px 14px;' +
       'background:rgba(18,18,20,.94);border-radius:14px;color:#f2f2f3;font:13px/1.5 system-ui;' +
       'z-index:2147483647;box-shadow:0 10px 30px rgba(0,0,0,.5);display:none';
 
     var head = document.createElement('div');
     head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:6px';
     var h = document.createElement('div');
+    h.className = 'dvd-panel-title';
     h.textContent = '选择下载内容';
     h.style.cssText = 'font-size:13px;font-weight:600;opacity:.92';
     var gear = document.createElement('div');
@@ -186,18 +173,21 @@
       if (!snap) { close(); return; }
       var sel = selected();
       if (!sel.length) { toast('至少选择一项'); return; }
-      var payload = JSON.stringify({
-        task_id: snap.task_id,
-        aweme_id: snap.aweme_id,
-        via: snap.via,
-        title: snap.title,
-        captured_at: snap.captured_at,
-        page_url: snap.page_url,
-        selected: sel
-      });
-      console.log('[DouyinSave] submit task=' + snap.task_id + ' id=' + snap.aweme_id + ' selected=' + sel.join(','));
-      try { DVD.downloader.start(JSON.parse(payload)); flash('\u2026'); } catch (e) { console.log('[DouyinSave] binding fail ' + e.message); }
+      var task = Object.assign({}, snap, { selected: sel });
+      flash('\u2026');
       close();
+      DVD.downloader.start(task).then(function (res) {
+        if (res && res.ok) {
+          flash('\u2713');
+          toast('已开始下载 ' + res.files.length + ' 个文件');
+        } else {
+          flash('\u2715');
+          toast('下载失败：' + ((res && res.err) || '未检测到直链资源'));
+        }
+      }).catch(function (e) {
+        flash('\u2715');
+        toast('下载异常：' + e.message);
+      });
     }, r2);
     panel.appendChild(r2);
 
@@ -206,52 +196,84 @@
   }
 
   function openPanel() {
-    var r = DVD.adapter.resolveCurrent();
-    var log = '[DouyinSave] resolve page=' + r.page + ' videos=' + r.videos + ' ids=' + JSON.stringify(r.ids) + ' conflict=' + r.conflict + (r.note ? ' note=' + r.note : '') + ' scope=' + (r.scope ? 'dialog' : (r.bestEl ? 'player' : 'none')) + ' play=' + r.play + ' skipped=' + r.skipped;
-    if (!r.chosen) {
-      console.log(log + ' -> refused (cannot determine current aweme)');
-      toast('无法确定当前作品（本页未检测到作品标识）');
+    var adapter = DVD.registry ? DVD.registry.current() : DVD.adapter;
+    var r = adapter.resolveCurrent();
+    if (!r || !r.chosen) {
+      toast('无法确定当前作品（本页未检测到可下载视频或作品标识）');
       flash('\u2715');
       return;
     }
-    snap = Object.freeze({
-      task_id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      aweme_id: String(r.chosen.id),
-      via: r.chosen.via,
-      title: descOf(r.bestEl),
-      captured_at: Date.now(),
-      page_url: location.href
-    });
-    console.log(log + ' -> locked ' + snap.aweme_id + ' via ' + snap.via + ' task ' + snap.task_id);
+    snap = DVD.resolver.snapshot(r, adapter.descOf);
     var p = buildPanel();
+    var titleEl = p.querySelector('.dvd-panel-title');
+    if (titleEl) titleEl.textContent = '选择下载 · ' + (snap.platformLabel || snap.platform);
+    prefs = DVD.storage.load();
     applyChecked(p, prefs);
     closeSettings();
     p.style.display = 'block';
-    console.log('[DouyinSave] panel open prefs=' + JSON.stringify(prefs));
   }
 
-  function mount() {
+  function shouldMountFloating() {
+    if (DVD.platform.get('floatingBtn', true) === false) return false;
+    var adapter = DVD.registry ? DVD.registry.current() : null;
+    if (adapter && adapter.name !== 'generic') return true;
+    return !!document.querySelector('video');
+  }
+
+  function mount(force) {
     if (btn || !document.body) return;
+    if (!force && !shouldMountFloating()) return;
     btn = document.createElement('div');
     btn.textContent = '\u2B07';
-    btn.title = '保存当前作品（可选择内容）';
+    btn.title = '下载当前作品（支持多平台）';
     btn.style.cssText = 'position:fixed;right:16px;bottom:150px;width:34px;height:34px;line-height:32px;text-align:center;' +
-      'font-size:18px;color:#fff;background:rgba(30,30,30,.75);border-radius:50%;cursor:pointer;' +
+      'font-size:18px;color:#fff;background:rgba(30,30,30,.78);border-radius:50%;cursor:pointer;' +
       'z-index:2147483646;user-select:none;font-family:system-ui;box-shadow:0 2px 10px rgba(0,0,0,.4)';
-    btn.addEventListener('mouseenter', function () { btn.style.background = 'rgba(254,44,85,.9)'; });
-    btn.addEventListener('mouseleave', function () { btn.style.background = 'rgba(30,30,30,.75)'; });
+    btn.addEventListener('mouseenter', function () { btn.style.background = 'rgba(254,44,85,.92)'; });
+    btn.addEventListener('mouseleave', function () { btn.style.background = 'rgba(30,30,30,.78)'; });
     btn.addEventListener('click', function (e) {
       e.preventDefault(); e.stopPropagation();
       if (panel && panel.style.display === 'block') { close(); return; }
       openPanel();
     });
     document.body.appendChild(btn);
-    console.log('[DouyinSave] v' + VERSION + ' button mounted prefs=' + JSON.stringify(prefs));
+    console.log('[DVD] v' + (DVD.VERSION || '0.2.0') + ' mounted env=' + DVD.platform.env);
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
-  else mount();
+  /* 监听来自扩展 Popup 的消息，支持在弹窗里直接解析和触发下载 */
+  if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
+    try {
+      chrome.runtime.onMessage.addListener(function (msg, _sender, sendResponse) {
+        if (!msg || !msg.type) return;
+        if (msg.type === 'DVD_RESOLVE_PAGE') {
+          var adapter = DVD.registry ? DVD.registry.current() : DVD.adapter;
+          var r = adapter.resolveCurrent();
+          var s = (r && r.chosen) ? DVD.resolver.snapshot(r, adapter.descOf) : null;
+          sendResponse({ ok: !!s, snapshot: s, platform: adapter.name, platformLabel: adapter.label || adapter.name });
+          return true;
+        }
+        if (msg.type === 'DVD_START_TASK' && msg.task) {
+          DVD.downloader.start(msg.task).then(function (res) {
+            sendResponse(res);
+          });
+          return true;
+        }
+        if (msg.type === 'DVD_TOGGLE_FLOATING') {
+          if (msg.visible) {
+            if (btn) btn.style.display = 'block';
+            else mount(true);
+          } else if (btn) {
+            btn.style.display = 'none';
+          }
+          sendResponse({ ok: true });
+          return true;
+        }
+      });
+    } catch (e) {}
+  }
 
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { mount(false); }, { once: true });
+  else mount(false);
 
   DVD.ui = { mount: mount, openPanel: openPanel };
 })(window);
